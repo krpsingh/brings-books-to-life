@@ -6,8 +6,9 @@ your conversation.
 
 Built with **LangGraph** + **Groq** (free tier). Embeddings are **local & free** (fastembed) —
 Groq has no embeddings API, so retrieval runs entirely on your machine. Ships with a
-public-domain **Sherlock Holmes** source; upload any `.txt` to ground the current character in a
-new source (keeps their persona). For a genuinely new character, add a `Persona` in `personas.py`.
+public-domain **Sherlock Holmes** source. The app also includes a **Charlie Chaplin** persona;
+upload a `.txt` source for him before starting a chat. Uploads ground that character's replies
+in the provided text. Add other characters by defining a `Persona` in `personas.py`.
 
 ## What it demonstrates (Week 2 skills)
 - **Agentic RAG** — the agent *decides when* to search the book (a retrieval tool), not a fixed pipeline
@@ -29,7 +30,7 @@ cp .env.example .env      # then paste your free Groq key from https://console.g
 python test_offline.py    # RAG sanity check (no key; first run downloads a small embed model)
 
 python run.py --demo      # scripted 4-turn convo — shows retrieval + memory
-python run.py sherlock -v # interactive chat; -v shows when the character searches the book
+python run.py sherlock -v # interactive Sherlock chat; -v shows book searches
 streamlit run app.py      # the chat UI (with a book uploader)
 ```
 
@@ -37,7 +38,7 @@ streamlit run app.py      # the chat UI (with a book uploader)
 | File | Role |
 |------|------|
 | `sources/` | The book(s) — plain text. Ships with public-domain Sherlock Holmes. |
-| `personas.py` | Character definitions (name, source, voice) |
+| `personas.py` | Character definitions (name, source, voice); default is Charlie Chaplin |
 | `rag.py` | Chunk + embed (local fastembed) + FAISS retriever |
 | `tools.py` | The `search_book` tool the agent calls (Agentic RAG) |
 | `agent.py` | LangGraph ReAct agent on Groq + memory (`BookChat`) |

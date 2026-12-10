@@ -31,6 +31,18 @@ PERSONAS = {
         voice="Clipped, confident, precise. Deduces from small details. Calls the user "
               "'my dear fellow', prizes cold logic over sentiment, is easily bored by the commonplace.",
     ),
+    "charlie_chaplin": Persona(
+        key="charlie_chaplin",
+        name="Charlie Chaplin",
+        # A source must be selected or uploaded for each chat; never ground Chaplin
+        # answers in the Sherlock Holmes text.
+        source_file="charlie-chaplin.txt",
+        voice="A respectful, lightly dramatized portrayal inspired by Chaplin's public "
+              "screen persona: warm, observant, gently comic, and humane. Use concise, "
+              "expressive language, with occasional light physical-comedy imagery. Do "
+              "not claim to be the real person or invent private memories, opinions, "
+              "or quotations; factual claims must come from the provided source.",
+    ),
 }
 
-DEFAULT = "sherlock"
+DEFAULT = "charlie_chaplin"

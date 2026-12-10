@@ -3,6 +3,8 @@
 Run:  streamlit run app.py
 Needs GROQ_API_KEY in the environment / .env (free Groq key).
 """
+import os
+
 import streamlit as st
 
 from agent import BookChat
@@ -15,20 +17,37 @@ st.caption("Chat with a character from a book. They stay in character, answer fr
 with st.sidebar:
     key = st.selectbox("Character", list(PERSONAS), format_func=lambda k: PERSONAS[k].name,
                        index=list(PERSONAS).index(DEFAULT))
-    uploaded = st.file_uploader("Ground this character in your own source (.txt) — keeps their persona", type=["txt"])
+    persona = PERSONAS[key]
+    uploaded = st.file_uploader(
+        "Upload a source (.txt) to ground this character's answers",
+        type=["txt"],
+    )
     if st.button("Start / reset conversation", type="primary"):
-        src = uploaded.read().decode("utf-8", "ignore") if uploaded else None
-        st.session_state.chat = BookChat(key, source_text=src)
-        st.session_state.history = []
+        if uploaded:
+            src = uploaded.read().decode("utf-8", "ignore")
+            st.session_state.chat = BookChat(key, source_text=src)
+            st.session_state.history = []
+        elif not os.path.isfile(persona.source_path):
+            st.error(f"Upload a source text for {persona.name} before starting this chat.")
+        else:
+            st.session_state.chat = BookChat(key)
+            st.session_state.history = []
 
 if "chat" not in st.session_state:
-    st.session_state.chat = BookChat(DEFAULT)
-    st.session_state.history = []
+    default_persona = PERSONAS[DEFAULT]
+    if os.path.isfile(default_persona.source_path):
+        st.session_state.chat = BookChat(DEFAULT)
+        st.session_state.history = []
+    else:
+        st.info(f"Upload a source text to start chatting with {default_persona.name}.")
 
-for role, text in st.session_state.history:
-    st.chat_message(role).write(text)
+if "chat" in st.session_state:
+    for role, text in st.session_state.history:
+        st.chat_message(role).write(text)
 
-if prompt := st.chat_input(f"Say something to {st.session_state.chat.persona.name}…"):
+if "chat" in st.session_state and (prompt := st.chat_input(
+    f"Say something to {st.session_state.chat.persona.name}…"
+)):
     st.session_state.history.append(("user", prompt))
     st.chat_message("user").write(prompt)
     with st.chat_message("assistant"):
