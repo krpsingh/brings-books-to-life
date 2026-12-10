@@ -68,8 +68,9 @@ class BookChat:
         self.persona = PERSONAS[persona_key]
         retriever = (retriever_from_text(source_text) if source_text
                      else build_retriever(self.persona.source_path))
+        self.search_tool = make_search_tool(retriever)
         self.agent = create_agent(
-            _llm(), [make_search_tool(retriever)],
+            _llm(), [self.search_tool],
             system_prompt=_system(self.persona), checkpointer=InMemorySaver(),
         )
         self.thread_id = thread_id
@@ -78,15 +79,15 @@ class BookChat:
         # Deterministic grounding gate: retrieval runs for every turn, not only when
         # the model chooses to call its tool. The model receives evidence up front;
         # the tool remains available for follow-up searches on the same question.
-        evidence = self.agent.tools[0].invoke({"query": message})
+        evidence = self.search_tool.invoke({"query": message})
         if evidence.startswith("NO_SOURCE_EVIDENCE:"):
             return f"{self.persona.name} cannot find enough information about that in the source."
         result = self.agent.invoke(
             {"messages": [
-                ("user", message),
                 ("system", "Source evidence for this turn follows. Use only these passages "
                  "for factual claims; if they do not answer the question, say the source "
                  "does not provide enough information.\n\n" + evidence),
+                ("user", message),
             ]},
             config={"configurable": {"thread_id": self.thread_id}, "recursion_limit": 12},
         )
