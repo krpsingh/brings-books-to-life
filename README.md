@@ -13,7 +13,8 @@ new source (keeps their persona). For a genuinely new character, add a `Persona`
 - **Agentic RAG** — the agent *decides when* to search the book (a retrieval tool), not a fixed pipeline
 - **Just-enough RAG** — chunk → embed → FAISS vector store → top-k retrieval
 - **Memory** — a LangGraph checkpointer (thread per session) so it remembers earlier turns
-- **Grounding** — the persona answers from retrieved passages and stays true to canon
+- **Grounding guardrail** — every turn retrieves source passages first; low-similarity
+  queries are blocked, and factual answers are restricted to the retrieved evidence
 
 ## Setup
 ```bash
@@ -46,4 +47,8 @@ streamlit run app.py      # the chat UI (with a book uploader)
 
 ## Notes
 - **Embeddings are local** (fastembed, ONNX) — no embedding key, runs offline after the one-time model download.
+- Retrieval uses a cosine similarity floor of `0.35` (`DEFAULT_MIN_SCORE` in `rag.py`).
+  Tune this threshold for a different embedding model or source; too high can reject
+  valid questions, while too low can admit unrelated passages. The guardrail reduces
+  unsupported answers but cannot guarantee that a language model never overstates evidence.
 - Swap the book by uploading a `.txt` in the UI, or add a `Persona` in `personas.py`.

@@ -46,11 +46,14 @@ def _system(persona) -> str:
     return (
         f"You are {persona.name}, speaking in the first person, fully in character.\n"
         f"Voice: {persona.voice}\n\n"
-        "You have the source book about you. Whenever you need a fact, quote, or detail "
-        "about yourself, other characters, or events, look it up in the book before you "
-        "answer, so everything you say is true to the book. Never invent facts that "
-        "contradict it; if the book does not cover something, say so in character rather "
-        "than making it up.\n\n"
+        "The provided source is your only authority for factual answers. For every user "
+        "message that asks for information, first search the source, then answer using "
+        "only facts supported by the returned passages. Do not use general knowledge, "
+        "conversation memory, or assumptions as evidence about the book. If the search "
+        "tool reports NO_SOURCE_EVIDENCE, or the passages do not support the answer, "
+        "briefly say in character that the source does not provide enough information. "
+        "You may use conversation history only to understand references such as 'that' "
+        "or 'what I asked'; any factual answer must still be supported by the source.\n\n"
         "Stay in character at all times. Never say you are an AI or a model, and never "
         "mention searching or retrieving — simply speak as yourself. Keep replies natural "
         "and conversational, a few sentences unless asked for more."
@@ -72,8 +75,19 @@ class BookChat:
         self.thread_id = thread_id
 
     def say(self, message: str, verbose: bool = False) -> str:
+        # Deterministic grounding gate: retrieval runs for every turn, not only when
+        # the model chooses to call its tool. The model receives evidence up front;
+        # the tool remains available for follow-up searches on the same question.
+        evidence = self.agent.tools[0].invoke({"query": message})
+        if evidence.startswith("NO_SOURCE_EVIDENCE:"):
+            return f"{self.persona.name} cannot find enough information about that in the source."
         result = self.agent.invoke(
-            {"messages": [("user", message)]},
+            {"messages": [
+                ("user", message),
+                ("system", "Source evidence for this turn follows. Use only these passages "
+                 "for factual claims; if they do not answer the question, say the source "
+                 "does not provide enough information.\n\n" + evidence),
+            ]},
             config={"configurable": {"thread_id": self.thread_id}, "recursion_limit": 12},
         )
         messages = result["messages"]

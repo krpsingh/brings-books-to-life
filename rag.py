@@ -26,6 +26,9 @@ from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 MODEL_NAME = "BAAI/bge-small-en-v1.5"
+# Cosine similarity floor for treating a retrieved passage as usable evidence.
+# Tune against the uploaded/source corpus; semantic scores are model-specific.
+DEFAULT_MIN_SCORE = 0.35
 
 
 @functools.lru_cache(maxsize=1)
@@ -51,9 +54,11 @@ class BookRetriever:
     """A tiny top-k retriever over a FAISS index. Same surface the agent expects:
     `.invoke(query)` returns a list of Documents with `.page_content`."""
 
-    def __init__(self, chunks: list[str], k: int = 4):
+    def __init__(self, chunks: list[str], k: int = 4,
+                 min_score: float = DEFAULT_MIN_SCORE):
         self.chunks = chunks
         self.k = k
+        self.min_score = min_score
         vecs = _embed(chunks)
         # IndexFlatIP = exact (not approximate) inner-product search. "Flat"
         # means it compares against every vector — perfect recall, and plenty
@@ -65,7 +70,8 @@ class BookRetriever:
         """Embed the query, take the k nearest chunks, return them as Documents."""
         scores, ids = self.index.search(_embed([query]), min(self.k, len(self.chunks)))
         return [Document(page_content=self.chunks[i], metadata={"score": float(s)})
-                for i, s in zip(ids[0], scores[0]) if i != -1]
+                for i, s in zip(ids[0], scores[0])
+                if i != -1 and float(s) >= self.min_score]
 
 
 def _chunk(text: str) -> list[str]:

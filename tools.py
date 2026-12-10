@@ -22,7 +22,9 @@ def make_search_tool(retriever):
         """
         docs = retriever.invoke(query)
         if not docs:
-            return "No relevant passages found in the book."
-        return "\n\n---\n\n".join(d.page_content for d in docs)
+            return "NO_SOURCE_EVIDENCE: The source contains no sufficiently relevant passage for this query. Do not answer the factual question from general knowledge; say in character that the source does not provide enough information."
+        return "\n\n---\n\n".join(
+            f"[similarity={d.metadata['score']:.3f}]\n{d.page_content}" for d in docs
+        )
 
     return search_book
